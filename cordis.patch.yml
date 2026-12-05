@@ -1,0 +1,10 @@
+# dsh-archivist bundle patch.
+#
+# Installing this package as a bundle (`dsh plugin --profile <name> add
+# dsh-archivist`, or `add link:<this directory>`) inserts the host plugin into
+# the profile. Its browser half is discovered through `dsh.client` in
+# package.json and served by dsh-client-modules; no manual HTML injection is
+# needed.
+- insert:
+    - id: memory
+      name: dsh-archivist

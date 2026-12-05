@@ -1,0 +1,15 @@
+node_modules/
+*.tsbuildinfo
+
+# Local tooling and vendored dependencies, not part of the plugin
+.workbuddy/
+vendor/
+
+# Local design notes, ADRs and verification artifacts (never committed)
+docs/
+dev/
+*.log
+
+# Workspace memory is user data; never commit it
+.memory/
+**/.memory/

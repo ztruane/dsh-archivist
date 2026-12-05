@@ -1,0 +1,93 @@
+{
+  "name": "dsh-archivist",
+  "description": "Archivist for DeepSeek Harness: workspace-scoped Markdown memory, progressive recall, and memory-driven compaction.",
+  "version": "0.1.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ztruane/dsh-archivist.git"
+  },
+  "homepage": "https://github.com/ztruane/dsh-archivist#readme",
+  "bugs": {
+    "url": "https://github.com/ztruane/dsh-archivist/issues"
+  },
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "dsh",
+    "dsh-archivist",
+    "deepseek-harness",
+    "archivist",
+    "memory",
+    "markdown",
+    "agent",
+    "compaction",
+    "memory-wiki"
+  ],
+  "main": "./lib/index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": "./client/client.js",
+    "./compaction": {
+      "types": "./src/compaction.ts",
+      "default": "./lib/compaction.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "client",
+    "presets",
+    "assets",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    "GLOSSARY.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "selftest": "node --experimental-strip-types src/selftest.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-commands": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-compaction": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-compaction-basic": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-session": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-settings": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-tools": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/dsh-user-questions": "^0.1.0-rc.8 || ^0.2.2-rc.1",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

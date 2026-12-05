@@ -1,0 +1,118 @@
+name: Bug report
+description: Something is broken in the host plugin, Memory Studio panel, preset or storage layer.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please remove API keys, tokens, private session text and personal memory files before submitting.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched existing issues and did not find the same problem.
+          required: true
+        - label: I removed credentials, private session logs and personal memory content from this report.
+          required: true
+
+  - type: input
+    id: dsh-version
+    attributes:
+      label: dsh version
+      description: Output of `dsh --version`, or the desktop app version.
+      placeholder: "0.2.2-rc.5"
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Archivist version or commit
+      description: Package version, release tag or commit SHA.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      options:
+        - Desktop app
+        - Web profile
+        - Headless profile
+        - TUI profile
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11 24H2, macOS 15, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: input
+    id: install
+    attributes:
+      label: Install method
+      description: For example `dsh plugin --profile desktop add link:...`, a GitHub source install, or a local checkout.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: A minimal sequence that reproduces the problem.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exact error text if there is one. Remove secrets first.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: "Host logs, `log: true` output, or the Memory Studio error. Remove credentials and private content."
+      render: text
+
+  - type: dropdown
+    id: root
+    attributes:
+      label: Memory root
+      options:
+        - Default (`<workspace>/.memory`)
+        - Relative path
+        - Absolute path or `~`
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Screenshots, related ADRs, recent upgrades, or anything else that helps.

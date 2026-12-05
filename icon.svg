@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" role="img" aria-label="Archivist">
+  <title>Archivist</title>
+  <path d="M7.5 30L18 6.5 28.5 30" fill="none" stroke="#2f9b83" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.4 21.4h11.2" stroke="#2f9b83" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M18 12.4c.55 2.6 1.75 3.8 4.35 4.35-2.6.55-3.8 1.75-4.35 4.35-.55-2.6-1.75-3.8-4.35-4.35 2.6-.55 3.8-1.75 4.35-4.35z" fill="#e0a94f"/>
+</svg>

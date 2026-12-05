@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-archivist-compaction-preset",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent preset bundle: the standard coding agent with workspace-memory compaction.",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

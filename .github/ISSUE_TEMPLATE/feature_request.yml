@@ -1,0 +1,63 @@
+name: Feature request
+description: Suggest a capability, UX improvement or design change.
+title: "[feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Archivist deliberately keeps Markdown as the source of truth, the workspace as the isolation boundary, and the model read-only. Please explain how your idea fits those constraints.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What user problem does this solve? Describe the situation, not only the proposed solution.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should happen? Include UI, storage, recall or compaction details if relevant.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, existing plugins, or workarounds you tried.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Host plugin / ingestion
+        - Recall / router
+        - Contracts
+        - Compaction
+        - Memory Studio panel
+        - Preset / profile integration
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and trade-offs
+      description: Does this affect 0.1.x, 0.2.x, privacy, storage growth, or the read-only model boundary?
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched existing issues and discussions for this idea.
+          required: true
+        - label: I understand that Archivist does not add a global memory layer or let the model write memory directly.
+          required: true
