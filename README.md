@@ -147,11 +147,20 @@ Windows 下路径写成 `link:D:/path/to/dsh-archivist`。安装后重启 dsh。
 
 **dsh 0.2.x（当前桌面 / Web）**：`.agent-presets` 目录已不再读取，preset 必须是 bundle 声明。
 
+两个包可以一次装完：
+
 ```text
+dsh plugin --profile <profile> add link:/path/to/dsh-archivist link:/path/to/dsh-archivist/presets/memory-compaction
+```
+
+分两条安装也可以：
+
+```text
+dsh plugin --profile <profile> add link:/path/to/dsh-archivist
 dsh plugin --profile <profile> add link:/path/to/dsh-archivist/presets/memory-compaction
 ```
 
-`dsh plugin` 只负责安装依赖；还要把 `@local/dsh-archivist-compaction-preset` 加入该 profile `package.json` 的 `dsh.profile.bundles`。在桌面/Web 的“插件”页安装本地 bundle 时，插件管理器会自动完成这一步。
+在 0.2.2-rc.5 上，`dsh plugin add` 装完依赖后会把新装且声明了 `dsh.bundle` 的包自动追加到该 profile `package.json` 的 `dsh.profile.bundles`；在桌面/Web 的“插件”页安装本地 bundle 效果相同。更早的 0.2.x 若没有自动写入，手动把 `@local/dsh-archivist-compaction-preset` 加进 `dsh.profile.bundles` 即可。
 
 **dsh 0.1.x（旧版）**：仍使用目录式 preset，复制 `preset.yml` 和 `agent.cordis.yml`：
 
@@ -168,7 +177,7 @@ mkdir -p "$HOME/.dsh/.agent-presets/memory-compaction"
 cp /path/to/dsh-archivist/presets/memory-compaction/preset.yml /path/to/dsh-archivist/presets/memory-compaction/agent.cordis.yml "$HOME/.dsh/.agent-presets/memory-compaction/"
 ```
 
-重启 dsh，在 agent 选择器里选中 **“记忆压缩模式”**。接近阈值时，它先编译被遮蔽的区间并注入 `【记忆检查点】` 卡片；编译失败、超时或卡片不够小时自动退回通用摘要。
+两种装法都不会让 preset 自动生效：重启 dsh 后，在 agent 选择器里主动选中 **“记忆压缩模式”**。接近阈值时，它先编译被遮蔽的区间并注入 `【记忆检查点】` 卡片；编译失败、超时或卡片不够小时自动退回通用摘要。
 
 > 不用这个 preset 也可以正常使用记忆插件；dsh 会继续使用内置的 `compaction-basic`。手动 `/compact` 在当前 MVP 里仍走通用摘要路径。
 

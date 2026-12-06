@@ -145,11 +145,20 @@ The host plugin only provides the memory service. To let it take over context co
 
 **dsh 0.2.x (current desktop / Web)**: `.agent-presets` is no longer read; a preset must be a bundle declaration.
 
+Both packages can be installed in one command:
+
 ```text
+dsh plugin --profile <profile> add link:/path/to/dsh-archivist link:/path/to/dsh-archivist/presets/memory-compaction
+```
+
+Installing them one at a time works too:
+
+```text
+dsh plugin --profile <profile> add link:/path/to/dsh-archivist
 dsh plugin --profile <profile> add link:/path/to/dsh-archivist/presets/memory-compaction
 ```
 
-`dsh plugin` only installs the dependency. Also add `@local/dsh-archivist-compaction-preset` to `dsh.profile.bundles` in the profile's `package.json`. Installing a local bundle from the **Plugins** page does this automatically.
+On 0.2.2-rc.5, `dsh plugin add` appends every newly installed package that declares `dsh.bundle` to `dsh.profile.bundles` in the profile's `package.json` once the dependencies are in place; installing a local bundle from the **Plugins** page has the same effect. On an earlier 0.2.x release that does not write it, add `@local/dsh-archivist-compaction-preset` to `dsh.profile.bundles` by hand.
 
 **dsh 0.1.x (legacy)**: copy the directory-style preset files.
 
@@ -166,7 +175,7 @@ mkdir -p "$HOME/.dsh/.agent-presets/memory-compaction"
 cp /path/to/dsh-archivist/presets/memory-compaction/preset.yml /path/to/dsh-archivist/presets/memory-compaction/agent.cordis.yml "$HOME/.dsh/.agent-presets/memory-compaction/"
 ```
 
-Restart dsh and select **“记忆压缩模式”** in the agent picker. Near the threshold it compiles the shadowed range into memory first and injects a `【记忆检查点】` card; compilation failure, timeout, or an oversized card falls back to the basic summary.
+Neither installation method activates the preset by itself: after restarting dsh, select **“记忆压缩模式”** in the agent picker. Near the threshold it compiles the shadowed range into memory first and injects a `【记忆检查点】` card; compilation failure, timeout, or an oversized card falls back to the basic summary.
 
 > The memory plugin works without this preset; dsh keeps using the built-in `compaction-basic`. Manual `/compact` still uses the generic path in the current MVP.
 
