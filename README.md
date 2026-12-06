@@ -160,7 +160,7 @@ dsh plugin --profile <profile> add link:/path/to/dsh-archivist
 dsh plugin --profile <profile> add link:/path/to/dsh-archivist/presets/memory-compaction
 ```
 
-在 0.2.2-rc.5 上，`dsh plugin add` 装完依赖后会把新装且声明了 `dsh.bundle` 的包自动追加到该 profile `package.json` 的 `dsh.profile.bundles`；在桌面/Web 的“插件”页安装本地 bundle 效果相同。更早的 0.2.x 若没有自动写入，手动把 `@local/dsh-archivist-compaction-preset` 加进 `dsh.profile.bundles` 即可。
+在 0.2.2-rc.5 上，`dsh plugin add` 装完依赖后会把新装且声明了 `dsh.bundle` 的包自动追加到该 profile `package.json` 的 `dsh.profile.bundles`；在桌面/Web 的“插件”页安装本地 bundle 效果相同。更早的 0.2.x 若没有自动写入，手动把 `@dsh-archivist/compaction-preset` 加进 `dsh.profile.bundles` 即可。
 
 **dsh 0.1.x（旧版）**：仍使用目录式 preset，复制 `preset.yml` 和 `agent.cordis.yml`：
 
@@ -346,7 +346,7 @@ Profile 只调数字：衰减公式、Touch 规则、分层逻辑、召回路径
 
 ## 兼容性
 
-> 命名：项目、仓库和包名均为 **Archivist** / `dsh-archivist`；preset 的内部 id 仍是 `memory-compaction`，以保持已有会话的预设选择不变。
+> 命名：项目、仓库和包名均为 **Archivist** / `dsh-archivist`；preset bundle 的包名是 `@dsh-archivist/compaction-preset`，preset 的内部 id 仍是 `memory-compaction`，以保持已有会话的预设选择不变。
 
 - **dsh 0.2.x（桌面 / Web）**：推荐使用 bundle 形式的 preset，已验证桌面 `0.2.2-rc.5`。
 - **dsh 0.1.x**：使用 `~/.dsh/.agent-presets/memory-compaction/` 目录式 preset。

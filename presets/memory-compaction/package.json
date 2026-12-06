@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-archivist-compaction-preset",
+  "name": "@dsh-archivist/compaction-preset",
   "version": "0.1.0",
   "private": true,
   "type": "module",

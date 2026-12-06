@@ -158,7 +158,7 @@ dsh plugin --profile <profile> add link:/path/to/dsh-archivist
 dsh plugin --profile <profile> add link:/path/to/dsh-archivist/presets/memory-compaction
 ```
 
-On 0.2.2-rc.5, `dsh plugin add` appends every newly installed package that declares `dsh.bundle` to `dsh.profile.bundles` in the profile's `package.json` once the dependencies are in place; installing a local bundle from the **Plugins** page has the same effect. On an earlier 0.2.x release that does not write it, add `@local/dsh-archivist-compaction-preset` to `dsh.profile.bundles` by hand.
+On 0.2.2-rc.5, `dsh plugin add` appends every newly installed package that declares `dsh.bundle` to `dsh.profile.bundles` in the profile's `package.json` once the dependencies are in place; installing a local bundle from the **Plugins** page has the same effect. On an earlier 0.2.x release that does not write it, add `@dsh-archivist/compaction-preset` to `dsh.profile.bundles` by hand.
 
 **dsh 0.1.x (legacy)**: copy the directory-style preset files.
 
@@ -339,7 +339,7 @@ Redaction applies to **compiled output**. Raw session logs belong to dsh; the pl
 
 ## Compatibility
 
-> Naming: the project, repository and package are **Archivist** / `dsh-archivist`; the internal preset id remains `memory-compaction` so existing sessions keep their selection.
+> Naming: the project, repository and package are **Archivist** / `dsh-archivist`; the preset bundle is `@dsh-archivist/compaction-preset`, and the internal preset id remains `memory-compaction` so existing sessions keep their selection.
 
 - **dsh 0.2.x (desktop / Web)**: use the bundle-form preset; verified on desktop `0.2.2-rc.5`.
 - **dsh 0.1.x**: use the directory-form preset under `~/.dsh/.agent-presets/memory-compaction/`.

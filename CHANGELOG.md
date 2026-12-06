@@ -4,6 +4,10 @@ All notable changes to Archivist (`dsh-archivist`) are documented here. The form
 
 ## [Unreleased]
 
+### Changed
+
+- Renamed the memory-compaction preset bundle from `@local/dsh-archivist-compaction-preset` to `@dsh-archivist/compaction-preset`, so the preset shares the host plugin's namespace instead of the `@local` placeholder scope. Existing installations must reinstall the preset bundle under the new name.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
