@@ -4,6 +4,10 @@ All notable changes to Archivist (`dsh-archivist`) are documented here. The form
 
 ## [Unreleased]
 
+### Added
+
+- Documented installing the plugin and its preset bundle straight from git, without cloning or building, including the `#path:presets/memory-compaction` subdirectory spec the preset needs, commit pinning in `pnpm-lock.yaml`, the pnpm-on-PATH requirement of `dsh plugin`, and the Windows `&` quoting limitation.
+
 ### Changed
 
 - Renamed the memory-compaction preset bundle from `@local/dsh-archivist-compaction-preset` to `@dsh-archivist/compaction-preset`, so the preset shares the host plugin's namespace instead of the `@local` placeholder scope. Existing installations must reinstall the preset bundle under the new name.

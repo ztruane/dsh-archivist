@@ -106,8 +106,35 @@
 
 - 已安装 DeepSeek Harness（`dsh`）。
 - 使用桌面、Web 或 headless profile 均可；记忆作用域始终是当前工作目录。
+- 用 `dsh plugin` 安装时，pnpm 必须在 PATH 上（`dsh plugin` 只是 pnpm 的转发器，找不到会直接报 `pnpm not found on PATH`）。没有的话先 `corepack enable pnpm` 或 `npm i -g pnpm`。
 
 ### 1. 安装 host 插件
+
+两种方式二选一。**只想用、不打算改代码**选 git 安装；**要改这个插件**选本地链接。
+
+#### 方式 A：直接从 git 安装（推荐）
+
+不用克隆、不用构建。仓库的 `files` 已包含构建产物 `lib/`，也没有 `prepare` 脚本，所以 pnpm 不会拦截构建：
+
+```text
+dsh plugin --profile desktop add github:ztruane/dsh-archivist
+```
+
+装完重启 dsh。pnpm 会把实际提交写进 profile 的 `pnpm-lock.yaml`，安装结果可复现：
+
+```text
+version: https://codeload.github.com/ztruane/dsh-archivist/tar.gz/<40 位提交>#path:...
+```
+
+想让插件页的“更新”按钮可用，可以换成钉死完整提交的写法：
+
+```text
+dsh plugin --profile desktop add github:ztruane/dsh-archivist#<40 位提交>
+```
+
+> **Windows 注意**：`dsh plugin` 在 Windows 上通过 `shell: true` 转发 pnpm，参数不做引号转义，所以 spec 里不能出现 `&`。像 `#<sha>&path:presets/memory-compaction` 这种组合写法会被 cmd 拆开。
+
+#### 方式 B：克隆后链接（开发用）
 
 ```bash
 git clone https://github.com/ztruane/dsh-archivist.git dsh-archivist
@@ -124,9 +151,11 @@ npm run build
 dsh plugin --profile desktop add link:/path/to/dsh-archivist
 ```
 
-Windows 下路径写成 `link:D:/path/to/dsh-archivist`。安装后重启 dsh。
+Windows 下路径写成 `link:D:/path/to/dsh-archivist`。安装后重启 dsh。链接方式下本地改动立即生效；git 方式下改动需要重新推送并重装。
 
 插件自带 `cordis.patch.yml`，会把 host 插件插入 profile；浏览器半边通过 `package.json` 的 `dsh.client` 被发现，不需要手动改 HTML。
+
+> 如果 `dsh plugin` 因 pnpm 或引号问题不可用，也可以直接改 profile 的 `package.json`：把 `dsh-archivist` 的依赖值写成 `github:ztruane/dsh-archivist`，再在 profile 目录跑一次 `pnpm install`。这条路径不需要 pnpm 在 PATH 上，也不需要额外的 bundle 同步步骤。
 
 ### 2. 第一次使用
 
@@ -147,13 +176,24 @@ Windows 下路径写成 `link:D:/path/to/dsh-archivist`。安装后重启 dsh。
 
 **dsh 0.2.x（当前桌面 / Web）**：`.agent-presets` 目录已不再读取，preset 必须是 bundle 声明。
 
-两个包可以一次装完：
+两个包可以一次装完（本地链接）：
 
 ```text
 dsh plugin --profile <profile> add link:/path/to/dsh-archivist link:/path/to/dsh-archivist/presets/memory-compaction
 ```
 
-分两条安装也可以：
+**从 git 安装时，preset 必须单独一条命令，并带上 `#path:` 子目录**——它的 `package.json` 在仓库的 `presets/memory-compaction/` 下，不加 `#path:` 会被当成仓库根那个包：
+
+```text
+dsh plugin --profile <profile> add github:ztruane/dsh-archivist
+dsh plugin --profile <profile> add "github:ztruane/dsh-archivist#path:presets/memory-compaction"
+```
+
+实测这条 spec 解析出的包名是 `@dsh-archivist/compaction-preset`，不是仓库根名；`pnpm-lock.yaml` 里同样会锁到具体提交。两条都装完，`dsh.profile.bundles` 里已有的两个条目名正好对得上，不需要手改。
+
+> 从 git 装的两个包**不要**合并成一条命令：`dsh plugin` 在 Windows 上不转义参数，而 `#path:...` 这种 spec 需要引号保护，交给 shell 拼接容易出错。
+
+分两条安装本地链接也可以：
 
 ```text
 dsh plugin --profile <profile> add link:/path/to/dsh-archivist
