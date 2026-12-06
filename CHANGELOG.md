@@ -6,7 +6,7 @@ All notable changes to Archivist (`dsh-archivist`) are documented here. The form
 
 ### Added
 
-- Documented installing the plugin and its preset bundle straight from git, without cloning or building, including the `#path:presets/memory-compaction` subdirectory spec the preset needs, commit pinning in `pnpm-lock.yaml`, the pnpm-on-PATH requirement of `dsh plugin`, and the Windows `&` quoting limitation.
+- Documented installing the plugin and its preset straight from git, including the `#path:` subdirectory spec the preset needs.
 
 ### Changed
 

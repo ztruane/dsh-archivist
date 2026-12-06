@@ -102,58 +102,22 @@ It is not a vector database, not a resident memory service, and not a "replay th
 
 ### Requirements
 
-- DeepSeek Harness (`dsh`) is installed.
+- DeepSeek Harness (`dsh`) is installed, with pnpm on `PATH` (`corepack enable pnpm`).
 - Desktop, Web or headless profiles all work; the memory scope is always the current working directory.
-- `dsh plugin` forwards to pnpm, so pnpm must be on `PATH` (`corepack enable pnpm` or `npm i -g pnpm`); otherwise it fails with `pnpm not found on PATH`.
 
 ### 1. Install the host plugin
-
-Pick one. Use the git install if you only **consume** the plugin; use the local link if you intend to **change** it.
-
-#### Option A: install straight from git (recommended)
-
-No clone, no build. The published `files` already include the built `lib/`, and there is no `prepare` script, so pnpm does not block the install on a build:
 
 ```text
 dsh plugin --profile desktop add github:ztruane/dsh-archivist
 ```
 
-Restart dsh afterwards. pnpm pins the resolved commit in the profile's `pnpm-lock.yaml`, so the install stays reproducible:
+Restart dsh afterwards. pnpm pins the commit in the profile's `pnpm-lock.yaml`, so the install stays reproducible; for a working **Update** button on the Plugins page, use `github:ztruane/dsh-archivist#<40-char commit>` instead.
 
-```text
-version: https://codeload.github.com/ztruane/dsh-archivist/tar.gz/<40-char commit>#path:...
-```
-
-To make the **Update** button on the Plugins page usable, pin a full commit instead:
-
-```text
-dsh plugin --profile desktop add github:ztruane/dsh-archivist#<40-char commit>
-```
-
-> **Windows**: `dsh plugin` forwards to pnpm with `shell: true` and does not quote arguments, so a spec must not contain `&`. A combined `#<sha>&path:presets/memory-compaction` is split by cmd.
-
-#### Option B: clone and link (for development)
-
-```bash
-git clone https://github.com/ztruane/dsh-archivist.git dsh-archivist
-cd dsh-archivist
-npm install
-npm run build
-```
-
-If `npm install` cannot resolve the dsh peer packages, install the `@deepseek-ai/dsh-*` dependencies that match your dsh version first (they are usually provided by the dsh installation), then build again.
-
-Link the plugin into the target profile:
-
-```text
-dsh plugin --profile desktop add link:/path/to/dsh-archivist
-```
-
-On Windows, write the path as `link:D:/path/to/dsh-archivist`, then restart dsh. Local edits take effect immediately with a link; with the git install they need a push and a reinstall.
+To change the code, use a local link instead: `npm install && npm run build`, then `dsh plugin --profile desktop add link:D:/path/to/dsh-archivist`; local edits take effect immediately.
 
 The package ships its own `cordis.patch.yml`, which inserts the host plugin into the profile. The browser half is discovered through `dsh.client` in `package.json`; no HTML editing is required.
 
-> If `dsh plugin` is unavailable because of pnpm or shell quoting, edit the profile's `package.json` directly: set `dsh-archivist` to `github:ztruane/dsh-archivist` and run `pnpm install` in the profile directory. That path needs neither pnpm on `PATH` nor a separate bundle-sync step.
+> Windows: `dsh plugin` forwards to pnpm with `shell: true` and does not quote arguments, so a spec must not contain `&`.
 
 ### 2. First use
 
@@ -174,29 +138,14 @@ The host plugin only provides the memory service. To let it take over context co
 
 **dsh 0.2.x (current desktop / Web)**: `.agent-presets` is no longer read; a preset must be a bundle declaration.
 
-Both packages can be installed in one command (local links):
-
-```text
-dsh plugin --profile <profile> add link:/path/to/dsh-archivist link:/path/to/dsh-archivist/presets/memory-compaction
-```
-
-**For a git install the preset needs its own command with a `#path:` subdirectory** — its `package.json` lives in `presets/memory-compaction/`, and without `#path:` the spec resolves to the repository-root package instead:
+Install both packages as two commands — the preset's `package.json` lives in a subdirectory, so it needs `#path:`, otherwise the spec resolves to the repository-root package:
 
 ```text
 dsh plugin --profile <profile> add github:ztruane/dsh-archivist
 dsh plugin --profile <profile> add "github:ztruane/dsh-archivist#path:presets/memory-compaction"
 ```
 
-That spec resolves to the package name `@dsh-archivist/compaction-preset`, not the repository root, and `pnpm-lock.yaml` pins the commit the same way. Both entry names already match the existing `dsh.profile.bundles` list, so nothing needs editing by hand.
-
-> Do **not** merge the two git installs into one command: `dsh plugin` does not quote arguments on Windows, and a `#path:...` spec needs quoting, so letting the shell join them is fragile.
-
-Installing the two local links separately works too:
-
-```text
-dsh plugin --profile <profile> add link:/path/to/dsh-archivist
-dsh plugin --profile <profile> add link:/path/to/dsh-archivist/presets/memory-compaction
-```
+The second resolves to `@dsh-archivist/compaction-preset`, matching the existing `dsh.profile.bundles` entry, so nothing needs editing by hand. For local links, swap the specs for `link:/path/to/dsh-archivist` and `link:/path/to/dsh-archivist/presets/memory-compaction`.
 
 On 0.2.2-rc.5, `dsh plugin add` appends every newly installed package that declares `dsh.bundle` to `dsh.profile.bundles` in the profile's `package.json` once the dependencies are in place; installing a local bundle from the **Plugins** page has the same effect. On an earlier 0.2.x release that does not write it, add `@dsh-archivist/compaction-preset` to `dsh.profile.bundles` by hand.
 
