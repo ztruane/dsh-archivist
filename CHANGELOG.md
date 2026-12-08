@@ -7,10 +7,24 @@ All notable changes to Archivist (`dsh-archivist`) are documented here. The form
 ### Added
 
 - Documented installing the plugin and its preset straight from git, including the `#path:` subdirectory spec the preset needs.
+- Documented that each dsh profile needs its own install, since desktop and Web keep separate `node_modules`.
+- Topic Pages now carry a rewritable **Topic State** (`## 当前结论` / `## 未决线`) above the append-only `## 笔记` evidence trail, and their `synopsis` is the state's first conclusion instead of the latest note (ADR-0022).
+- Session Records gained a **Session Topic Index** (`## 主题`): one deterministic line per topic the session touched, each with that section's conclusion and anchor, so a session that spans several topics reads as several topics.
+- Compiler replies accept an optional `state` per topic; the compiler is handed the current state only for topics the chunk pre-matches by name/alias, keeping the prompt proportional to the chunk rather than the wiki.
+- A `state_through` watermark (note count) on Topic Pages makes later compiles fold in notes a pre-match missed, and lets concurrent compiles recover each other's notes.
+- Memory Studio gained a **重新综合主题** button, which rebuilds derived pages and gives never-synthesized Topic Pages their deterministic placeholder state.
+- `repair` (also `/memory repair`) now migrates pages written before ADR-0022 in one model-free pass: Session Records gain their `## 主题` index from the sections' own `**涉及主题**` lines, and Topic Pages gain a count-carrying placeholder state. Re-running it is a no-op.
+
+### Fixed
+
+- Corrected the Windows install note: the `&` in a `#path:` spec must be quoted because the calling PowerShell or bash shell splits it, not because `dsh` forwards with `shell: true` and leaves arguments unquoted.
+- One session no longer collapses to one topic: per-topic conclusions live on the Session Topic Index and each Topic Page, while the session `synopsis` (now 120 chars) describes only the session as a whole.
+- `standingCatalog` in the self-tests now pins its clock, so a several-days-old digest no longer falls outside the recent window and fails the assertion on any later date.
 
 ### Changed
 
 - Renamed the memory-compaction preset bundle from `@local/dsh-archivist-compaction-preset` to `@dsh-archivist/compaction-preset`, so the preset shares the host plugin's namespace instead of the `@local` placeholder scope. Existing installations must reinstall the preset bundle under the new name.
+- `Topic Page` `synopsis` is no longer the last attached note; `store.repair()` remains model-free and only writes placeholder states, while real synthesis stays on the compile path (ADR-0020).
 
 ## [0.1.0] - 2026-12-05
 

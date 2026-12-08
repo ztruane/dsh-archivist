@@ -2164,6 +2164,28 @@ body[data-ds-dark-theme] .mem-reader{box-shadow:-30px 0 70px -40px #000}
         }
       };
 
+      // Rebuild the derived pages and give every Topic Page that never had a
+      // synthesized Topic State its deterministic placeholder (ADR-0022 §7).
+      const resynthesize = async () => {
+        setWorking("resynthesize");
+        try {
+          const data = await apiPost("/reindex", { cwd: snapshot.cwd });
+          const topics = data.topics || 0;
+          const sessions = data.sessions || 0;
+          notify(
+            topics > 0 || sessions > 0
+              ? `已补全 ${topics} 个主题的当前结论（占位）、${sessions} 个会话的主题索引。下次编译这些主题时会自动综合。`
+              : "没有需要整理的主题状态与会话主题索引。",
+            "ok",
+          );
+          await onChanged();
+        } catch (error) {
+          notify(error.message, "error");
+        } finally {
+          setWorking("");
+        }
+      };
+
       const compile = async () => {
         setWorking("compile");
         try {
@@ -2438,6 +2460,7 @@ body[data-ds-dark-theme] .mem-reader{box-shadow:-30px 0 70px -40px #000}
               "div",
               { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 } },
               h(Button, { size: "sm", icon: "refresh", onClick: reindex, disabled: working === "reindex" }, working === "reindex" ? "重建中…" : "重建索引与日摘要"),
+              h(Button, { size: "sm", icon: "spark", onClick: resynthesize, disabled: working === "resynthesize" }, working === "resynthesize" ? "整理中…" : "重新综合主题"),
               h(Button, { size: "sm", icon: "spark", onClick: compile, disabled: working === "compile" || snapshot.live.length === 0 }, working === "compile" ? "编译中…" : "编译活跃会话"),
             ),
             h(

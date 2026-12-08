@@ -37,12 +37,24 @@ One frozen, anchor-addressable block appended to a **Session Record** at each **
 _Avoid_: chunk, entry, revision
 
 **Session Synopsis**:
-The size-bounded block at the top of a **Session Record** that condenses all **Record Sections**; the only part of the page that is rewritten, once per **Ingestion Checkpoint**.
+The size-bounded block at the top of a **Session Record** that condenses all **Record Sections** into one overview of the session as a whole; the only part of the page that is rewritten, once per **Ingestion Checkpoint**. It answers "what happened in this session", never "what was decided about one topic".
 _Avoid_: abstract, TL;DR, header
+
+**Session Topic Index**:
+The per-topic entries on a **Session Record** — one line per topic the session touched, each carrying that section's conclusion and a **Record Section** anchor. Written deterministically from the compiled `topics` of each section, never synthesized, so it cannot drift from the sections it points at. It answers "what did this session settle about topic X".
+_Avoid_: topic summary, per-topic synopsis, thread
 
 **Topic Page**:
 A living synthesis of what is known about a topic across sessions, including contradictions and superseded conclusions.
 _Avoid_: tag page, category
+
+**Topic Note**:
+One appended, immutable line on a **Topic Page** or **Topic Inbox** entry: the date, one sentence of what a single **Record Section** concluded about the topic, and the anchor it came from. Notes are the evidence trail; they are never rewritten.
+_Avoid_: entry, log line, bullet
+
+**Topic State**:
+The rewritable block on a **Topic Page** holding what is currently known about the topic — current conclusions, open threads, and what has been superseded. Rebuilt by the compiler from the old state plus the **Topic Notes** not yet folded in (`state_through` counts notes), so it is derived data: `/memory repair` can recompute it from the notes alone.
+_Avoid_: topic synopsis, abstract, summary
 
 **Topic Inbox**:
 The holding area for topics that have appeared exactly once; a topic is promoted to a full **Topic Page** only on a second occurrence in another session or **Record Section**, or on explicit user confirmation.

@@ -715,9 +715,13 @@ export function apply(ctx: any, config: any): void {
             }
             case 'repair': {
               const result = await storeFor(cwd).repair()
+              const extra = [
+                result.topics > 0 ? `${result.topics} topic state(s)` : '',
+                result.sessions > 0 ? `${result.sessions} session topic index(es)` : '',
+              ].filter((part) => part.length > 0)
               return {
                 kind: 'success',
-                text: `Rebuilt the index and Daily Digests: ${result.cards} cards, ${result.daily} day page(s).`,
+                text: `Rebuilt the index and Daily Digests: ${result.cards} cards, ${result.daily} day page(s)${extra.length > 0 ? `; filled in ${extra.join(' and ')}` : ''}.`,
               }
             }
             case 'purge': {

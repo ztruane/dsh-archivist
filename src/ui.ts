@@ -345,7 +345,7 @@ async function postSettings(deps: UiDeps, body: any, res: ServerResponse): Promi
 async function postReindex(deps: UiDeps, body: any, res: ServerResponse): Promise<void> {
   const cwd = requireCwd(deps, body?.cwd)
   const result = await deps.stores.get(cwd).repair()
-  send(res, 200, { ok: true, cards: result.cards, daily: result.daily })
+  send(res, 200, { ok: true, cards: result.cards, daily: result.daily, topics: result.topics, sessions: result.sessions })
 }
 
 async function postTopicPromote(deps: UiDeps, body: any, res: ServerResponse): Promise<void> {

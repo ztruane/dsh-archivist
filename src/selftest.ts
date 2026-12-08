@@ -142,7 +142,7 @@ function localStores(): WorkspaceStores {
     const none = route('今天天气怎么样', cards, profile)
     assert.equal(none.cards.length, 0, 'irrelevant message recalls nothing')
 
-    const catalog = standingCatalog(cards, profile)
+    const catalog = standingCatalog(cards, profile, new Date(2026, 10, 29, 12))
     assert.ok(catalog.includes('<memory_catalog>') && catalog.includes('日摘要'), catalog)
     assert.ok(!catalog.includes('来源：'), 'the catalog has no cross-workspace labels')
 
@@ -808,8 +808,241 @@ function localStores(): WorkspaceStores {
   assert.equal('scope' in parsed.contract_candidates[0], false, 'compiler candidate scope is discarded')
   const refuted = parseCompiled('{"topics":[{"name":"t","note":"n","refuted":"旧说法"}],"section":{"summary":"m"}}')
   assert.equal(refuted.topics[0].refuted, '旧说法')
+  const withState = parseCompiled(
+    JSON.stringify({
+      topics: [
+        { name: 't', note: 'n', state: { conclusions: ['结论一', '  '], open_threads: ['待定'] } },
+        { name: 'u', note: 'n', state: { conclusions: [], open_threads: [] } },
+      ],
+      section: { summary: 'm' },
+    }),
+  )
+  assert.deepEqual(withState.topics[0].state, { conclusions: ['结论一'], openThreads: ['待定'] })
+  assert.equal(withState.topics[1].state, undefined, 'an empty state is dropped rather than stored')
   assert.throws(() => parseCompiled('no json here'))
   console.log('ok parseCompiled')
+}
+
+// ---------------------------------------------------------------- topic state and session topic index (ADR-0022)
+{
+  const base = await mkdtemp(join(tmpdir(), 'dsh-archivist-state-'))
+  try {
+    const cwd = join(base, 'project')
+    const stores = localStores()
+    const store = stores.get(cwd)
+    const createdAt = new Date(2026, 11, 1, 10).getTime()
+    await store.ensureSession({ id: 's1', cwd, createdAt, title: '一次会话里聊了两件事' }, profile)
+    const ref = store.refOf(store.sessionPath(cwd, 's1'))
+    const section = {
+      key: 'k1',
+      cause: 'idle' as const,
+      seqFrom: 1,
+      seqTo: 10,
+      through: 10,
+      lastSurfaceSeq: 10,
+      date: '2026-12-01',
+      summary: '聊了 A 和 B。',
+      decisions: [],
+      openThreads: [],
+      excerpts: [],
+      topics: ['主题 A', '主题 B'],
+      effects: {
+        topics: [
+          { name: '主题 A', note: 'A 的结论', state: { conclusions: ['A 成立'], openThreads: ['A 待验'] } },
+          { name: '主题 B', note: 'B 的结论' },
+        ],
+        contracts: [],
+      },
+    }
+    await store.appendSection(cwd, 's1', section, profile)
+
+    // The Session Topic Index lists every topic of the section, with anchors.
+    const sessionPage = await store.readRef(ref)
+    assert.ok(sessionPage!.text.includes('## 主题'), 'the session page gains a topic index')
+    assert.ok(sessionPage!.text.includes('- 主题 A — A 的结论 · ← #s1'), sessionPage!.text)
+    assert.ok(sessionPage!.text.includes('- 主题 B — B 的结论 · ← #s1'), 'both topics, one section')
+    assert.ok(
+      sessionPage!.text.indexOf('## 主题') < sessionPage!.text.indexOf('<a id="s1">'),
+      'the index sits above the record sections',
+    )
+
+    // A second section that returns to A replaces its line instead of appending.
+    await store.appendSection(
+      cwd,
+      's1',
+      {
+        ...section,
+        key: 'k2',
+        seqFrom: 11,
+        seqTo: 20,
+        through: 20,
+        lastSurfaceSeq: 20,
+        summary: '又回到 A。',
+        topics: ['主题 A'],
+        effects: { topics: [{ name: '主题 A', note: 'A 的新结论' }], contracts: [] },
+      },
+      profile,
+    )
+    const again = await store.readRef(ref)
+    assert.ok(again!.text.includes('- 主题 A — A 的新结论 · ← #s2'), 'latest conclusion wins')
+    assert.equal(again!.text.split('- 主题 A —').length - 1, 1, 'the topic occupies exactly one line')
+
+    // First sighting lands in the inbox; a note from a second session promotes
+    // it to a Topic Page, which must carry a deterministic placeholder state.
+    await store.attachTopic(cwd, '主题 A', 'A 的结论', `${ref}#s1`, '2026-12-01', profile)
+    const inbox = store.findTopic(cwd, '主题 A')!
+    assert.ok(inbox.inInbox, 'one session stays in the inbox')
+    await store.ensureSession({ id: 's2', cwd, createdAt, title: '另一个会话' }, profile)
+    const ref2 = store.refOf(store.sessionPath(cwd, 's2'))
+    await store.attachTopic(cwd, '主题 A', 'A 的第二条', `${ref2}#s1`, '2026-12-02', profile)
+    const promoted = store.findTopic(cwd, '主题 A')!
+    assert.ok(!promoted.inInbox, 'the second session promotes it')
+    const promotedPage = await store.readRef(promoted.ref)
+    assert.ok(promotedPage!.text.includes('## 当前结论'), 'promotion writes a topic state block')
+    assert.ok(promotedPage!.text.includes('（待综合'), 'an unsynthesized page carries the placeholder')
+    assert.ok(
+      promotedPage!.text.indexOf('## 当前结论') < promotedPage!.text.indexOf('## 笔记'),
+      'the state blocks sit above the evidence trail',
+    )
+    const promotedFile = (await readPage(promoted.ref.length > 0 ? join(store.root, promoted.ref) : ''))!
+    assert.equal(promotedFile.meta.state_through, 2, 'state_through counts the notes it covers')
+
+    // A synthesized state replaces the blocks in place and drives the synopsis.
+    await store.attachTopic(
+      cwd,
+      '主题 A',
+      'A 的第三条笔记',
+      `${ref}#s3`,
+      '2026-12-03',
+      profile,
+      undefined,
+      { conclusions: ['A 成立', 'A 的第二条'], openThreads: [] },
+    )
+    const updated = store.findTopic(cwd, '主题 A')!
+    assert.equal(updated.synopsis, 'A 成立', 'the synopsis is the first conclusion')
+    const updatedPage = await store.readRef(updated.ref)
+    assert.ok(updatedPage!.text.includes('- A 的第二条'), 'the new state is written')
+    assert.ok(!updatedPage!.text.includes('（待综合'), 'the placeholder is gone')
+    assert.ok(updatedPage!.text.includes('A 的第三条笔记'), 'the note is still appended as evidence')
+
+    // Pre-matching hands only the mentioned topics' states to the compiler.
+    const matched = await store.topicStatesFor(cwd, '继续讨论主题 A 的实现')
+    assert.deepEqual(matched.map((m) => m.name), ['主题 A'])
+    assert.deepEqual(matched[0].state.conclusions, ['A 成立', 'A 的第二条'])
+    assert.equal((await store.topicStatesFor(cwd, '完全无关的内容')).length, 0)
+
+    // A concurrent compile that read the page before this note landed folds in
+    // fewer notes than the page now has; the surplus must stay above the
+    // watermark so a later compile folds it (ADR-0022 §5).
+    await store.attachTopic(
+      cwd,
+      '主题 A',
+      'A 的第四条笔记',
+      `${ref}#s4`,
+      '2026-12-04',
+      profile,
+      undefined,
+      { conclusions: ['A 成立'], openThreads: ['A 待验'] },
+      1,
+    )
+    const behind = (await readPage(join(store.root, store.findTopic(cwd, '主题 A')!.ref)))!
+    assert.equal(behind.meta.state_through, 1, 'the watermark records what the state folded in')
+    assert.equal((await store.topicStatesFor(cwd, '完全无关的内容', 6)).length, 1, 'the lagging topic is re-fed')
+
+    // `repair` is model-free and only fills in placeholders.
+    const repaired = await store.repair()
+    assert.equal(repaired.topics, 0, 'a page with a real state is not re-touched by repair')
+    assert.equal((await store.topicStatesFor(cwd, '完全无关的内容')).length, 1, 'repair keeps the pending lag')
+    console.log('ok topic state / session topic index')
+  } finally {
+    await rm(base, { recursive: true, force: true })
+  }
+}
+
+// ---------------------------------------------------------------- migrating pages written before ADR-0022
+{
+  const base = await mkdtemp(join(tmpdir(), 'dsh-archivist-migrate-'))
+  try {
+    const cwd = join(base, 'project')
+    const stores = localStores()
+    const store = stores.get(cwd)
+    const createdAt = new Date(2026, 11, 1, 10).getTime()
+    await store.ensureSession({ id: 'old', cwd, createdAt, title: '旧版会话' }, profile)
+    const ref = store.refOf(store.sessionPath(cwd, 'old'))
+
+    // A pre-ADR-0022 Session Record: sections with `**涉及主题**`, no `## 主题`.
+    const legacyBody = [
+      '# 旧版会话',
+      '',
+      '## Synopsis',
+      '',
+      '旧版的一行式梗概，混着两个主题。',
+      '',
+      '<a id="s1"></a>',
+      '## §s1 · idle · seq 1–10',
+      '',
+      '第一段聊了甲和乙。',
+      '',
+      '**涉及主题**: 旧主题甲、旧主题乙',
+      '',
+      '<a id="s2"></a>',
+      '## §s2 · idle · seq 11–20',
+      '',
+      '第二段又回到甲。',
+      '',
+      '**涉及主题**: 旧主题甲',
+      '',
+    ].join('\n')
+    await writePage(store.sessionPath(cwd, 'old'), { type: 'session', title: '旧版会话', date: '2026-12-01' }, legacyBody)
+    // Its attachments exist (topic notes carry the anchors), but topic pages have
+    // no state block yet — exactly the shape an upgrade leaves behind.
+    const topicPath = join(store.root, 'topics', '旧主题甲.md')
+    await writePage(
+      topicPath,
+      { type: 'topic', title: '旧主题甲', synopsis: '旧的最后一条笔记', aliases: [] },
+      [
+        '# 旧主题甲',
+        '',
+        '## 笔记',
+        '',
+        '- 2026-12-01 · 甲的第一条结论 · ← sessions/old.md#s1',
+        '- 2026-12-01 · 甲的第二条结论 · ← sessions/old.md#s2',
+        '',
+        '## 被推翻的结论',
+        '',
+        '（暂无）',
+        '',
+      ].join('\n'),
+    )
+
+    await store.refresh()
+    const result = await store.repair()
+    assert.equal(result.sessions, 1, 'the legacy session page gains its topic index')
+    assert.equal(result.topics, 1, 'the legacy topic page gains a placeholder state')
+
+    const sessionPage = await store.readRef(ref)
+    assert.ok(sessionPage!.text.includes('## 主题'), 'the index block is inserted')
+    assert.ok(sessionPage!.text.includes('- 旧主题甲 — 甲的第二条结论 · ← #s2'), 'the latest conclusion wins')
+    assert.ok(!sessionPage!.text.includes('- 旧主题甲 — 甲的第一条结论'), 's2 replaces the s1 line')
+    assert.ok(
+      sessionPage!.text.indexOf('## 主题') < sessionPage!.text.indexOf('<a id="s1">'),
+      'the migrated index sits above the sections',
+    )
+
+    const migratedTopic = await store.readRef(store.findTopic(cwd, '旧主题甲')!.ref)
+    assert.ok(migratedTopic!.text.includes('## 当前结论'), 'the topic page gains a state block')
+    assert.ok(migratedTopic!.text.includes('（待综合 · 由 2 条笔记自动汇总）'), 'with a count-carrying placeholder')
+    const topicFile = (await readPage(join(store.root, 'topics', '旧主题甲.md')))!
+    assert.equal(topicFile.meta.state_through, 2, 'the watermark starts at the notes it covers')
+
+    // Idempotent: a second repair changes nothing.
+    const again = await store.repair()
+    assert.equal(again.sessions, 0, 'a second repair writes no session page')
+    assert.equal(again.topics, 0, 'a second repair writes no topic page')
+    console.log('ok legacy migration')
+  } finally {
+    await rm(base, { recursive: true, force: true })
+  }
 }
 
 console.log('all selftests passed')
