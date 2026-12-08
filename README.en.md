@@ -117,7 +117,9 @@ To change the code, use a local link instead: `npm install && npm run build`, th
 
 The package ships its own `cordis.patch.yml`, which inserts the host plugin into the profile. The browser half is discovered through `dsh.client` in `package.json`; no HTML editing is required.
 
-> Windows: `dsh plugin` forwards to pnpm with `shell: true` and does not quote arguments, so a spec must not contain `&`.
+**Install per profile.** Desktop (`~/.dsh/profiles/desktop`) and Web (`~/.dsh/profiles/web`) have separate `node_modules`, so installing on one does not affect the other: the Web profile needs its own `dsh plugin --profile web add ...` run. Use `dsh --profile <name> --dump-config` to confirm what a profile has loaded.
+
+> Quote any spec that carries `#path:` (`"github:...#path:presets/memory-compaction"`): its `&` is a statement separator in PowerShell and bash, so an unquoted spec is split by the calling shell before `dsh` ever sees it. `dsh` itself forwards to pnpm as an argument array and does no shell evaluation.
 
 ### 2. First use
 

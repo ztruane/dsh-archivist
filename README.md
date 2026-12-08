@@ -119,7 +119,9 @@ dsh plugin --profile desktop add github:ztruane/dsh-archivist
 
 插件自带 `cordis.patch.yml`，会自动插入 profile；浏览器半边通过 `package.json` 的 `dsh.client` 发现，无需改 HTML。
 
-> Windows：`dsh plugin` 以 `shell: true` 转发 pnpm 且不转义参数，spec 里不能出现 `&`。
+**每个 profile 要各装一次。** 桌面版（`~/.dsh/profiles/desktop`）和 Web 版（`~/.dsh/profiles/web`）的 `node_modules` 互不相通，在桌面版装好不会让 Web 版也生效：Web 版要另跑 `dsh plugin --profile web add ...`。用 `dsh --profile <name> --dump-config` 可以确认某个 profile 是否已经加载。
+
+> 带 `#path:` 的 spec 必须用引号包住（`"github:...#path:presets/memory-compaction"`）：其中的 `&` 在 PowerShell 和 bash 里是语句分隔符，不加引号会被调用方 shell 拆断，根本到不了 `dsh`。`dsh` 本身以参数数组转发 pnpm，不做 shell 求值。
 
 ### 2. 第一次使用
 
