@@ -4,9 +4,13 @@ All notable changes to Archivist (`dsh-archivist`) are documented here. The form
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-09
+
+First npm release. The plugin and its preset are now installed by version instead of from Git. Numbering starts over at `0.0.1` for the npm line; the `0.1.0` below was distributed from Git only and is superseded by this release despite the lower number.
+
 ### Added
 
-- Documented installing the plugin and its preset straight from git, including the `#path:` subdirectory spec the preset needs.
+- Documented installing the plugin and its preset from npm by version (`dsh-archivist@0.0.1`, `@dsh-archivist/compaction-preset@0.0.1`), keeping the git spec documented only for unreleased code.
 - Documented that each dsh profile needs its own install, since desktop and Web keep separate `node_modules`.
 - Topic Pages now carry a rewritable **Topic State** (`## 当前结论` / `## 未决线`) above the append-only `## 笔记` evidence trail, and their `synopsis` is the state's first conclusion instead of the latest note (ADR-0022).
 - Session Records gained a **Session Topic Index** (`## 主题`): one deterministic line per topic the session touched, each with that section's conclusion and anchor, so a session that spans several topics reads as several topics.
@@ -23,6 +27,7 @@ All notable changes to Archivist (`dsh-archivist`) are documented here. The form
 
 ### Changed
 
+- The package is published to npm instead of being installed from git: both `dsh-archivist` and `@dsh-archivist/compaction-preset` are public, carry `publishConfig` for `registry.npmjs.org`, and declare an `engines.dsh` range so Plugin Manager can check a target version before upgrading.
 - Renamed the memory-compaction preset bundle from `@local/dsh-archivist-compaction-preset` to `@dsh-archivist/compaction-preset`, so the preset shares the host plugin's namespace instead of the `@local` placeholder scope. Existing installations must reinstall the preset bundle under the new name.
 - `Topic Page` `synopsis` is no longer the last attached note; `store.repair()` remains model-free and only writes placeholder states, while real synthesis stays on the compile path (ADR-0020).
 

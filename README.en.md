@@ -108,10 +108,16 @@ It is not a vector database, not a resident memory service, and not a "replay th
 ### 1. Install the host plugin
 
 ```text
-dsh plugin --profile desktop add github:ztruane/dsh-archivist
+dsh plugin --profile desktop add dsh-archivist@0.0.1
 ```
 
-Restart dsh afterwards. pnpm pins the commit in the profile's `pnpm-lock.yaml`, so the install stays reproducible; for a working **Update** button on the Plugins page, use `github:ztruane/dsh-archivist#<40-char commit>` instead.
+Restart dsh afterwards. This is an ordinary npm registry dependency: given an exact version, pnpm records exactly that in `package.json`, as `"dsh-archivist": "0.0.1"` — a clean version with no commit hash. That is how the Plugins page installs and upgrades (it always passes `--save-exact`).
+
+The **Update** button on the Plugins page works in two cases: a registry install lists versions from the registry, checks a target version's `engines.dsh`, and upgrades; a `git` install works only when the spec pins a full 40-character commit, which is why a hash shows up in the UI. That is the advantage of switching to the registry.
+
+To upgrade, install the new version explicitly, for example `dsh plugin --profile desktop add dsh-archivist@0.0.2`; omitting the version installs the current `latest`.
+
+> Coming from the Git-only `0.1.0`: it ranks above `0.0.1`, so the Plugins page refuses the change as a downgrade. Run `dsh plugin --profile <profile> remove dsh-archivist` first, then install `0.0.1` as shown above.
 
 To change the code, use a local link instead: `npm install && npm run build`, then `dsh plugin --profile desktop add link:D:/path/to/dsh-archivist`; local edits take effect immediately.
 
@@ -119,7 +125,7 @@ The package ships its own `cordis.patch.yml`, which inserts the host plugin into
 
 **Install per profile.** Desktop (`~/.dsh/profiles/desktop`) and Web (`~/.dsh/profiles/web`) have separate `node_modules`, so installing on one does not affect the other: the Web profile needs its own `dsh plugin --profile web add ...` run. Use `dsh --profile <name> --dump-config` to confirm what a profile has loaded.
 
-> Quote any spec that carries `#path:` (`"github:...#path:presets/memory-compaction"`): its `&` is a statement separator in PowerShell and bash, so an unquoted spec is split by the calling shell before `dsh` ever sees it. `dsh` itself forwards to pnpm as an argument array and does no shell evaluation.
+> Code that is not on npm yet can still be installed from a git spec (`github:ztruane/dsh-archivist#<40-char commit>`): the **Update** button only works with a full commit hash, not a branch or tag. Quote any spec that carries `#path:`: its `&` is a statement separator in PowerShell and bash, so an unquoted spec is split by the calling shell before `dsh` ever sees it.
 
 ### 2. First use
 
@@ -140,14 +146,14 @@ The host plugin only provides the memory service. To let it take over context co
 
 **dsh 0.2.x (current desktop / Web)**: `.agent-presets` is no longer read; a preset must be a bundle declaration.
 
-Install both packages as two commands — the preset's `package.json` lives in a subdirectory, so it needs `#path:`, otherwise the spec resolves to the repository-root package:
+Install both packages as two commands (the preset is published as its own package, `@dsh-archivist/compaction-preset`):
 
 ```text
-dsh plugin --profile <profile> add github:ztruane/dsh-archivist
-dsh plugin --profile <profile> add "github:ztruane/dsh-archivist#path:presets/memory-compaction"
+dsh plugin --profile <profile> add dsh-archivist@0.0.1
+dsh plugin --profile <profile> add @dsh-archivist/compaction-preset@0.0.1
 ```
 
-The second resolves to `@dsh-archivist/compaction-preset`, matching the existing `dsh.profile.bundles` entry, so nothing needs editing by hand. For local links, swap the specs for `link:/path/to/dsh-archivist` and `link:/path/to/dsh-archivist/presets/memory-compaction`.
+The second resolves to a name matching the existing `dsh.profile.bundles` entry, so nothing needs editing by hand. When changing the code, swap the specs for local links: `link:/path/to/dsh-archivist` and `link:/path/to/dsh-archivist/presets/memory-compaction`.
 
 On 0.2.2-rc.5, `dsh plugin add` appends every newly installed package that declares `dsh.bundle` to `dsh.profile.bundles` in the profile's `package.json` once the dependencies are in place; installing a local bundle from the **Plugins** page has the same effect. On an earlier 0.2.x release that does not write it, add `@dsh-archivist/compaction-preset` to `dsh.profile.bundles` by hand.
 
@@ -334,6 +340,7 @@ Redaction applies to **compiled output**. Raw session logs belong to dsh; the pl
 
 - **dsh 0.2.x (desktop / Web)**: use the bundle-form preset; verified on desktop `0.2.2-rc.5`.
 - **dsh 0.1.x**: use the directory-form preset under `~/.dsh/.agent-presets/memory-compaction/`.
+- Both npm packages declare `engines.dsh: ^0.1.0-rc.8 || ^0.2.2-rc.1`, which the Plugins page checks against a target version before upgrading.
 - No vector database, external service or resident daemon is required.
 - Long-lived desktop/Web hosts backfill in the background; a one-shot headless session may not surface the previous session's memory until the next start.
 

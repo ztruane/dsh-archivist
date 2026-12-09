@@ -1,9 +1,37 @@
 {
   "name": "@dsh-archivist/compaction-preset",
-  "version": "0.1.0",
-  "private": true,
+  "version": "0.0.1",
   "type": "module",
   "description": "Agent preset bundle: the standard coding agent with workspace-memory compaction.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ztruane/dsh-archivist.git",
+    "directory": "presets/memory-compaction"
+  },
+  "homepage": "https://github.com/ztruane/dsh-archivist#readme",
+  "bugs": {
+    "url": "https://github.com/ztruane/dsh-archivist/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "agent-preset",
+    "compaction",
+    "memory"
+  ],
+  "files": [
+    "cordis.patch.yml",
+    "preset.yml",
+    "agent.cordis.yml"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "dsh": "^0.1.0-rc.8 || ^0.2.2-rc.1"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"

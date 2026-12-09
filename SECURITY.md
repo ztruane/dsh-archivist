@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| `0.1.x` | Yes |
+| `0.0.x` | Yes |
+| `0.1.0` (Git-only) | No — replace with the npm release |
 
 ## Reporting a vulnerability
 

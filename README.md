@@ -110,10 +110,16 @@
 ### 1. 安装 host 插件
 
 ```text
-dsh plugin --profile desktop add github:ztruane/dsh-archivist
+dsh plugin --profile desktop add dsh-archivist@0.0.1
 ```
 
-装完重启 dsh。pnpm 会把提交锁进 profile 的 `pnpm-lock.yaml`，安装可复现；想让插件页的“更新”按钮可用，把 spec 换成 `github:ztruane/dsh-archivist#<40 位提交>`。
+装完重启 dsh。这是普通的 npm registry 依赖：给了确定版本时 pnpm 就照抄进 `package.json`，记成 `"dsh-archivist": "0.0.1"`——干净的版本号，没有提交哈希。这正是插件页安装与升级的写法（它固定传 `--save-exact`）。
+
+插件页的“更新”按钮在两种情况下可用：registry 装的就从 registry 列版本、核对目标版本的 `engines.dsh` 再升级；git 装的只在 spec 钉到 40 位完整提交时才可用，界面上也就跟着一串哈希。这正是改用 registry 的好处。
+
+升级时把版本号改成新的即可，例如 `dsh plugin --profile desktop add dsh-archivist@0.0.2`；省略 `@版本` 则装当前 `latest`。
+
+> 之前用 git 装过 `0.1.0` 的话，它比 `0.0.1` 版本号高，插件页会判定为降级而拒绝更新。请先 `dsh plugin --profile <profile> remove dsh-archivist`，再按上面的命令装 `0.0.1`。
 
 要改代码则改用本地链接：先 `npm install && npm run build`，再 `dsh plugin --profile desktop add link:D:/path/to/dsh-archivist`，本地改动即时生效。
 
@@ -121,7 +127,7 @@ dsh plugin --profile desktop add github:ztruane/dsh-archivist
 
 **每个 profile 要各装一次。** 桌面版（`~/.dsh/profiles/desktop`）和 Web 版（`~/.dsh/profiles/web`）的 `node_modules` 互不相通，在桌面版装好不会让 Web 版也生效：Web 版要另跑 `dsh plugin --profile web add ...`。用 `dsh --profile <name> --dump-config` 可以确认某个 profile 是否已经加载。
 
-> 带 `#path:` 的 spec 必须用引号包住（`"github:...#path:presets/memory-compaction"`）：其中的 `&` 在 PowerShell 和 bash 里是语句分隔符，不加引号会被调用方 shell 拆断，根本到不了 `dsh`。`dsh` 本身以参数数组转发 pnpm，不做 shell 求值。
+> 想装还没发布到 npm 的代码，仍可用 git spec（`github:ztruane/dsh-archivist#<40 位提交>`）：带完整提交哈希时插件页的“更新”按钮才可用，只有分支或 tag 时不可用。带 `#path:` 的 spec 必须用引号包住：其中的 `&` 在 PowerShell 和 bash 里是语句分隔符，不加引号会被调用方 shell 拆断，根本到不了 `dsh`。
 
 ### 2. 第一次使用
 
@@ -142,14 +148,14 @@ dsh plugin --profile desktop add github:ztruane/dsh-archivist
 
 **dsh 0.2.x（当前桌面 / Web）**：`.agent-presets` 目录已不再读取，preset 必须是 bundle 声明。
 
-两个包分两条装（preset 的 `package.json` 在子目录里，必须带 `#path:`，否则会解析成仓库根那个包）：
+两个包分别安装（preset 是独立发布的包，包名 `@dsh-archivist/compaction-preset`）：
 
 ```text
-dsh plugin --profile <profile> add github:ztruane/dsh-archivist
-dsh plugin --profile <profile> add "github:ztruane/dsh-archivist#path:presets/memory-compaction"
+dsh plugin --profile <profile> add dsh-archivist@0.0.1
+dsh plugin --profile <profile> add @dsh-archivist/compaction-preset@0.0.1
 ```
 
-第二条解析出的包名是 `@dsh-archivist/compaction-preset`，与 `dsh.profile.bundles` 里的条目名一致，无需手改。本地链接写法把 spec 换成 `link:/path/to/dsh-archivist` 和 `link:/path/to/dsh-archivist/presets/memory-compaction` 即可。
+第二条解析出的包名与 `dsh.profile.bundles` 里的条目名一致，无需手改。改代码时改用本地链接，把 spec 换成 `link:/path/to/dsh-archivist` 和 `link:/path/to/dsh-archivist/presets/memory-compaction` 即可。
 
 在 0.2.2-rc.5 上，`dsh plugin add` 装完依赖后会把新装且声明了 `dsh.bundle` 的包自动追加到该 profile `package.json` 的 `dsh.profile.bundles`；在桌面/Web 的“插件”页安装本地 bundle 效果相同。更早的 0.2.x 若没有自动写入，手动把 `@dsh-archivist/compaction-preset` 加进 `dsh.profile.bundles` 即可。
 
@@ -341,6 +347,7 @@ Profile 只调数字：衰减公式、Touch 规则、分层逻辑、召回路径
 
 - **dsh 0.2.x（桌面 / Web）**：推荐使用 bundle 形式的 preset，已验证桌面 `0.2.2-rc.5`。
 - **dsh 0.1.x**：使用 `~/.dsh/.agent-presets/memory-compaction/` 目录式 preset。
+- 两个 npm 包都声明 `engines.dsh: ^0.1.0-rc.8 || ^0.2.2-rc.1`，插件页据此在升级前判定目标版本是否可用。
 - 不依赖向量数据库、外部服务或常驻守护进程。
 - 桌面/Web 长驻宿主会在后台完成补录；一次性 headless 会话可能要到下一次启动才看到上一会话的记忆。
 
